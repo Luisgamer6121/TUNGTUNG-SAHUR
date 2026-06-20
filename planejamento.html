@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8"><title>RCO - Planejamento</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+</head>
+<body>
+    <div class="layout">
+        <aside class="sidebar">
+            <h2>RCO Digital</h2>
+            <ul id="menu-lateral-links"></ul>
+            <div style="padding:20px; border-top:1px solid #1e293b; font-size:13px; margin-top: auto;">
+                <p id="usr-nome" style="font-weight:bold;"></p>
+                <p id="usr-cargo" style="color:#94a3b8; text-transform:uppercase; font-size:11px;"></p>
+                <a href="#" onclick="fazerLogout()" style="color:var(--danger); display:block; margin-top:10px; text-decoration:none;"><i class="fa-solid fa-power-off"></i> Sair</a>
+            </div>
+        </aside>
+        
+        <main class="main-content">
+            <header class="topbar"><h2>Planejamento de Ensino e Diretrizes BNCC</h2></header>
+            <div class="content-area">
+                <div class="card">
+                    <div class="card-header">Plano Trimestral de Curso</div>
+                    <div class="form-grid">
+                        
+                        <div class="form-group">
+                            <label>Componente Curricular</label>
+                            <select id="p-mat" class="form-control" onchange="carregarCodigosBNCC()"></select>
+                        </div>
+                        
+                        <div class="form-group"><label>Período Letivo</label>
+                            <select id="p-trimestre" class="form-control">
+                                <option value="1">1º Trimestre</option>
+                                <option value="2">2º Trimestre</option>
+                            </select>
+                        </div>
+                        <div class="form-group"><label>Código BNCC Requisitado</label><select id="p-bncc" class="form-control"></select></div>
+                    </div>
+                    <div class="form-group" style="margin-top:10px;"><label>Metodologia de Trabalho Aplicada</label><input type="text" id="p-metodo" class="form-control" placeholder="Ex: Aula expositiva dialógica e prática em laboratório ou quadra"></div>
+                    <button class="btn btn-primary" onclick="gravarPlanoDocente()"><i class="fa-solid fa-floppy-disk"></i> Registrar Plano de Ensino</button>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">Planos Homologados</div>
+                    <div id="lista-planos"></div>
+                </div>
+            </div>
+        </main>
+    </div>
+    <script src="app.js"></script>
+    <script>
+        const user = protegerPagina(); 
+        renderizerMenuLateral(user);
+        
+        // CHAMA A FUNÇÃO DE SEGURANÇA PARA PREENCHER AS MATÉRIAS
+        // A antiga função 'travarMateriaProfessor' foi removida, pois a nova já faz o trabalho completo.
+        carregarSelectMateriasSeguro('p-mat', user);
+
+        function carregarCodigosBNCC() {
+            const mat = document.getElementById('p-mat').value;
+            const codigos = bancoBNCC && bancoBNCC[mat] ? bancoBNCC[mat] : [];
+            document.getElementById('p-bncc').innerHTML = codigos.map(b => `<option value="${b.codigo}">${b.codigo} - ${b.desc.substring(0,60)}...</option>`).join('');
+        }
+
+        function renderizarPlanos() {
+            const container = document.getElementById('lista-planos');
+            if(!db.planejamentos || db.planejamentos.length === 0) { container.innerHTML = "<p style='color:#64748b; font-style:italic;'>Nenhum planejamento registrado.</p>"; return; }
+            
+            const planosFiltrados = db.planejamentos.filter(p => {
+                if(user.cargo === 'professor') return p.disciplina === user.materia;
+                return true;
+            });
+
+            if(planosFiltrados.length === 0) { container.innerHTML = "<p style='color:#64748b; font-style:italic;'>Nenhum planejamento registrado para esta matéria.</p>"; return; }
+
+            container.innerHTML = planosFiltrados.map(p => `
+                <div style="border-left:4px solid var(--primary-light); background:#f8fafc; padding:15px; margin-bottom:12px; border-radius:0 6px 6px 0;">
+                    <strong>${p.disciplina.toUpperCase()} - ${p.trimestre}º Trimestre</strong> <span class="btn" style="padding:1px 5px; font-size:11px; background:#dbeafe; color:#1e40af;">Código: ${p.bncc}</span>
+                    <p style="margin-top:5px; font-size:13px; color:#475569;"><b>Estratégia:</b> ${p.metodologia}</p>
+                </div>
+            `).join('');
+        }
+
+        function gravarPlanoDocente() {
+            db.planejamentos.push({
+                disciplina: document.getElementById('p-mat').value,
+                trimestre: document.getElementById('p-trimestre').value,
+                bncc: document.getElementById('p-bncc').value,
+                metodologia: document.getElementById('p-metodo').value
+            });
+            salvarDB();
+            registrarLog(`Homologou plano de aula para ${document.getElementById('p-mat').value}`);
+            document.getElementById('p-metodo').value = '';
+            renderizarPlanos();
+        }
+
+        carregarCodigosBNCC();
+        renderizarPlanos();
+    </script>
+</body>
+</html>

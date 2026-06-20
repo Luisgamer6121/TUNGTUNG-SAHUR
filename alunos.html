@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8"><title>RCO - Matrículas</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+</head>
+<body>
+    <div class="layout">
+        <aside class="sidebar"><h2>RCO Digital</h2><ul id="menu-lateral-links"></ul></aside>
+        <main class="main-content">
+            <header class="topbar"><h2>Controle de Matrículas Escolares</h2></header>
+            <div class="content-area">
+                <div class="card">
+                    <div class="card-header">Ficha de Nova Matrícula</div>
+                    <div class="form-grid">
+                        <div class="form-group"><label>Turma Destino</label><select id="al-turma" class="form-control"></select></div>
+                        <div class="form-group"><label>Nome Completo do Aluno</label><input type="text" id="al-nome" class="form-control"></div>
+                        <div class="form-group"><label>Nº Chamada</label><input type="number" id="al-num" class="form-control"></div>
+                        <div class="form-group"><label>CPF</label><input type="text" id="al-cpf" class="form-control"></div>
+                        <div class="form-group"><label>Responsável Legal</label><input type="text" id="al-resp" class="form-control"></div>
+                        <div class="form-group"><label>Telefone Contato</label><input type="text" id="al-tel" class="form-control"></div>
+                    </div>
+                    <button class="btn btn-primary" onclick="matricularEstudante()"><i class="fa-solid fa-plus"></i> Efetivar Matrícula</button>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">Livro de Alunos Registrados</div>
+                    <table>
+                        <thead>
+                            <tr><th>Nº</th><th>Nome</th><th>Turma</th><th>Responsável</th><th>Situação</th><th>Ação</th></tr>
+                        </thead>
+                        <tbody id="tb-alunos"></tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+    <script src="app.js"></script>
+    <script>
+        const user = protegerPagina(); renderizerMenuLateral(user);
+
+        function carregarListas() {
+            const sel = document.getElementById('al-turma');
+            sel.innerHTML = db.turmas.map(t => `<option value="${t.id}">${t.nome}</option>`).join('');
+            
+            const tbody = document.getElementById('tb-alunos');
+            tbody.innerHTML = db.alunos.map(a => {
+                const t = db.turmas.find(x => x.id === a.turmaId);
+                return `<tr>
+                    <td>${a.numero}</td>
+                    <td><b>${a.nome}</b><br><small>CPF: ${a.cpf}</small></td>
+                    <td>${t ? t.nome : '-'}</td>
+                    <td>${a.responsavel}</td>
+                    <td><span class="btn" style="padding:2px 6px; font-size:11px; background:#dcfce7; color:#166534;">${a.situacao}</span></td>
+                    <td><button class="btn btn-danger" style="padding:4px 8px;" onclick="removerAluno('${a.id}')"><i class="fa-solid fa-trash"></i></button></td>
+                </tr>`;
+            }).join('');
+        }
+
+        function matricularEstudante() {
+            const nome = document.getElementById('al-nome').value;
+            if(!nome) return alert("Indique o nome!");
+            db.alunos.push({
+                id: 'A' + Date.now(),
+                turmaId: document.getElementById('al-turma').value,
+                nome: nome,
+                numero: document.getElementById('al-num').value.padStart(2, '0'),
+                cpf: document.getElementById('al-cpf').value,
+                responsavel: document.getElementById('al-resp').value,
+                telefone: document.getElementById('al-tel').value,
+                situacao: "Ativo"
+            });
+            salvarDB();
+            registrarLog(`Matriculou aluno ${nome}`);
+            carregarListas();
+        }
+
+        function removerAluno(id) {
+            if(confirm("Pretende anular esta matrícula?")) {
+                db.alunos = db.alunos.filter(x => x.id !== id);
+                salvarDB();
+                carregarListas();
+            }
+        }
+        carregarListas();
+    </script>
+</body>
+</html>

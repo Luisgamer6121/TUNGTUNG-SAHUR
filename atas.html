@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8"><title>RCO - Livro de Ocorrências</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+</head>
+<body>
+    <div class="layout">
+        <aside class="sidebar"><h2>RCO Digital</h2><ul id="menu-lateral-links"></ul></aside>
+        <main class="main-content">
+            <header class="topbar"><h2>Livro de Ocorrências e Atas Digitais</h2></header>
+            <div class="content-area">
+                <div class="card">
+                    <div class="card-header">Lavrar Termo de Ocorrência</div>
+                    <div class="form-grid">
+                        <div class="form-group"><label>Selecione o Aluno</label><select id="ata-aluno" class="form-control"></select></div>
+                        <div class="form-group"><label>Tipo de Ocorrência</label>
+                            <select id="ata-tipo" class="form-control">
+                                <option value="Pedagógica">Pedagógica (Aproveitamento)</option>
+                                <option value="Disciplinar">Disciplinar (Comportamento)</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-group"><label>Descrição Completa dos Fatos</label><textarea id="ata-desc" class="form-control" style="height:100px;"></textarea></div>
+                    <button class="btn btn-primary" onclick="lavrarAta()"><i class="fa-solid fa-pen-nib"></i> Registrar Ocorrência em Livro</button>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">Histórico de Ocorrências Coletivas</div>
+                    <div id="historico-atas"></div>
+                </div>
+            </div>
+        </main>
+    </div>
+    <script src="app.js"></script>
+    <script>
+        const user = protegerPagina(); renderizerMenuLateral(user);
+
+        document.getElementById('ata-aluno').innerHTML = db.alunos.map(a => `<option value="${a.id}">${a.nome}</option>`).join('');
+
+        function carregarAtas() {
+            const container = document.getElementById('historico-atas');
+            if(db.atas.length === 0) { container.innerHTML = "<p style='color:#64748b; font-style:italic;'>Nenhum registro lavrado.</p>"; return; }
+            
+            container.innerHTML = db.atas.map(a => {
+                const al = db.alunos.find(x => x.id === a.alunoId);
+                return `
+                    <div style="border-left:4px solid var(--primary); padding-left:15px; margin-bottom:15px; background:#f8fafc; padding:10px; border-radius:0 8px 8px 0;">
+                        <strong>Aluno: ${al ? al.nome : 'Removido'} - Data: ${a.data}</strong> <span class="btn" style="padding:1px 5px; font-size:11px; background:#fee2e2; color:#991b1b;">${a.tipo}</span>
+                        <p style="margin-top:5px; font-size:13px; color:#475569;">${a.descricao}</p>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function lavrarAta() {
+            const desc = document.getElementById('ata-desc').value;
+            if(!desc) return alert("Descreva a ocorrência!");
+            
+            db.atas.push({
+                alunoId: document.getElementById('ata-aluno').value,
+                tipo: document.getElementById('ata-tipo').value,
+                data: new Date().toLocaleDateString('pt-BR'),
+                descricao: desc
+            });
+            salvarDB();
+            registrarLog("Lavrou termo de ocorrência disciplinar");
+            document.getElementById('ata-desc').value = '';
+            carregarAtas();
+        }
+        carregarAtas();
+    </script>
+</body>
+</html>

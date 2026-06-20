@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8"><title>RCO - Auditoria</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+</head>
+<body>
+    <div class="layout">
+        <aside class="sidebar"><h2>RCO Digital</h2><ul id="menu-lateral-links"></ul></aside>
+        <main class="main-content">
+            <header class="topbar"><h2>Auditoria de Dados e Segurança local</h2></header>
+            <div class="content-area">
+                <div class="card">
+                    <div class="card-header"><i class="fa-solid fa-download"></i> Cópia de Segurança (Backup)</div>
+                    <p style="margin-bottom:15px; font-size:14px; color:#64748b;">Gere um arquivo de segurança contendo toda a base escolar atual (Alunos, Notas, Diários e Logs).</p>
+                    <div style="display:flex; gap:10px;">
+                        <button class="btn btn-primary" onclick="baixarBackupJSON()"><i class="fa-solid fa-file-export"></i> Exportar Dados (JSON)</button>
+                        <button class="btn btn-danger" onclick="restaurarDeFabrica()"><i class="fa-solid fa-triangle-exclamation"></i> Formatar RCO</button>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header"><i class="fa-solid fa-clock-rotate-left"></i> Histórico de Auditoria do Sistema (Logs)</div>
+                    <table style="font-size:13px;">
+                        <thead>
+                            <tr><th>Operador</th><th>Data</th><th>Hora</th><th>Ação Registrada</th></tr>
+                        </thead>
+                        <tbody id="tb-logs-corpo"></tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+    <script src="app.js"></script>
+    <script>
+        const user = protegerPagina(); renderizerMenuLateral(user);
+
+        function carregarLogs() {
+            const tbody = document.getElementById('tb-logs-corpo');
+            // Exibe logs de trás para frente (mais recentes primeiro)
+            tbody.innerHTML = db.logs.slice().reverse().map(l => `
+                <tr>
+                    <td><b>${l.usuario}</b></td>
+                    <td>${l.data}</td>
+                    <td>${l.hora}</td>
+                    <td style="color:#1e293b;">${l.acao}</td>
+                </tr>
+            `).join('');
+        }
+
+        function baixarBackupJSON() {
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(db));
+            const downloadAnchor = document.createElement('a');
+            downloadAnchor.setAttribute("href", dataStr);
+            downloadAnchor.setAttribute("download", `RCO_BACKUP_OFICIAL.json`);
+            document.body.appendChild(downloadAnchor);
+            downloadAnchor.click();
+            downloadAnchor.remove();
+        }
+
+        function restaurarDeFabrica() {
+            if(confirm("ATENÇÃO MÁXIMA: Deseja apagar permanentemente todas as tabelas?")) {
+                localStorage.removeItem('rco_db_v5');
+                alert("Memória limpa com sucesso. Reiniciando...");
+                window.location.href = 'login.html';
+            }
+        }
+        carregarLogs();
+    </script>
+</body>
+</html>

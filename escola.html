@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8"><title>RCO - Escola</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+</head>
+<body>
+    <div class="layout">
+        <aside class="sidebar">
+            <h2>RCO Digital</h2>
+            <ul id="menu-lateral-links"></ul>
+        </aside>
+        <main class="main-content">
+            <header class="topbar"><h2>Configurações do Estabelecimento</h2></header>
+            <div class="content-area">
+                <div class="card">
+                    <div class="card-header"><i class="fa-solid fa-school"></i> Cadastro Geral da Escola (INEP)</div>
+                    <div class="form-grid">
+                        <div class="form-group"><label>Nome da Escola</label><input type="text" id="esc-nome" class="form-control"></div>
+                        <div class="form-group"><label>Código INEP</label><input type="text" id="esc-inep" class="form-control"></div>
+                        <div class="form-group"><label>Município</label><input type="text" id="esc-cidade" class="form-control"></div>
+                        <div class="form-group"><label>Estado</label><input type="text" id="esc-uf" class="form-control"></div>
+                        <div class="form-group"><label>Diretor Regulamentar</label><input type="text" id="esc-diretor" class="form-control"></div>
+                        <div class="form-group"><label>Pedagogo Responsável</label><input type="text" id="esc-pedagogo" class="form-control"></div>
+                    </div>
+                    <button class="btn btn-success" onclick="salvarConfigEscola()"><i class="fa-solid fa-floppy-disk"></i> Gravar Alterações</button>
+                </div>
+            </div>
+        </main>
+    </div>
+    <script src="app.js"></script>
+    <script>
+        const user = protegerPagina(); renderizerMenuLateral(user);
+        
+        document.getElementById('esc-nome').value = db.escola.nome;
+        document.getElementById('esc-inep').value = db.escola.inep;
+        document.getElementById('esc-cidade').value = db.escola.cidade;
+        document.getElementById('esc-uf').value = db.escola.uf;
+        document.getElementById('esc-diretor').value = db.escola.diretor;
+        document.getElementById('esc-pedagogo').value = db.escola.pedagogo;
+
+        function salvarConfigEscola() {
+            db.escola.nome = document.getElementById('esc-nome').value;
+            db.escola.inep = document.getElementById('esc-inep').value;
+            db.escola.cidade = document.getElementById('esc-cidade').value;
+            db.escola.uf = document.getElementById('esc-uf').value;
+            db.escola.diretor = document.getElementById('esc-diretor').value;
+            db.escola.pedagogo = document.getElementById('esc-pedagogo').value;
+            salvarDB();
+            registrarLog("Atualizou dados cadastrais da escola");
+            alert("Dados institucionais guardados.");
+        }
+    </script>
+</body>
+</html>

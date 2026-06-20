@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <title>RCO - Dashboard</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+</head>
+<body>
+    <div class="layout">
+        <aside class="sidebar">
+            <h2>RCO Digital</h2>
+            
+            <ul id="menu-lateral-links"></ul>
+            
+            <div style="padding:20px; border-top:1px solid #1e293b; font-size:13px; margin-top: auto;">
+                <p id="usr-nome" style="font-weight:bold;"></p>
+                <p id="usr-cargo" style="color:#94a3b8; text-transform:uppercase; font-size:11px;"></p>
+                <a href="#" onclick="fazerLogout()" style="color:var(--danger); display:block; margin-top:10px; text-decoration:none;"><i class="fa-solid fa-power-off"></i> Sair</a>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <header class="topbar">
+                <div><h2 id="esc-header-nome">Carregando...</h2></div>
+                <div><span class="btn" style="background:#e0f2fe; color:#0369a1; cursor:default;">Ano: 2026</span></div>
+            </header>
+            <div class="content-area">
+                <div class="grid-cards">
+                    <div class="stat-card">
+                        <i class="fa-solid fa-graduation-cap" style="font-size:30px; color:var(--primary-light);"></i>
+                        <div><h3 id="stat-alunos">0</h3><p style="font-size:12px; color:#64748b;">Alunos Matriculados</p></div>
+                    </div>
+                    <div class="stat-card">
+                        <i class="fa-solid fa-chalkboard" style="font-size:30px; color:var(--primary-light);"></i>
+                        <div><h3 id="stat-turmas">0</h3><p style="font-size:12px; color:#64748b;">Turmas Ativas</p></div>
+                    </div>
+                    <div class="stat-card">
+                        <i class="fa-solid fa-user-tie" style="font-size:30px; color:var(--primary-light);"></i>
+                        <div><h3 id="stat-profs">0</h3><p style="font-size:12px; color:#64748b;">Professores</p></div>
+                    </div>
+                    <div class="stat-card" style="border-left-color:var(--success)">
+                        <i class="fa-solid fa-square-check" style="font-size:30px; color:var(--success);"></i>
+                        <div><h3>100%</h3><p style="font-size:12px; color:#64748b;">Aprovação (Prévia)</p></div>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-header"><i class="fa-solid fa-bullhorn"></i> Calendário Escolar & Eventos Importantes</div>
+                    <ul>
+                        <li style="margin: 10px 0;">📅 <b>15/06/2026</b> - Início do Fechamento do 1º Trimestre</li>
+                        <li style="margin: 10px 0;">📅 <b>22/06/2026</b> - Conselho de Classe Geral Prévio</li>
+                    </ul>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="app.js"></script>
+    <script>
+        // 1. Garante a proteção da página
+        const user = protegerPagina();
+        
+        // 2. Renderiza o menu diretamente por aqui para evitar bloqueio de cache
+        const menu = document.getElementById('menu-lateral-links');
+        if (menu) {
+            let links = `<li><a href="dashboard.html"><i class="fa-solid fa-chart-pie"></i> Painel Inicial</a></li>`;
+            
+            if (user.cargo === 'diretor' || user.cargo === 'pedagogo' || user.cargo === 'secretario') {
+                links += `
+                    <li><a href="escola.html"><i class="fa-solid fa-building-columns"></i> Dados da Escola</a></li>
+                    <li><a href="turmas.html"><i class="fa-solid fa-chalkboard"></i> Configurar Turmas</a></li>
+                    <li><a href="alunos.html"><i class="fa-solid fa-graduation-cap"></i> Matrícula Alunos</a></li>
+                `;
+            }
+            
+            links += `
+                <li><a href="diario.html"><i class="fa-solid fa-book-open"></i> Frequência e Diário</a></li>
+                <li><a href="notas.html"><i class="fa-solid fa-star"></i> Notas e Avaliações</a></li>
+                <li><a href="atas.html"><i class="fa-solid fa-book-bookmark"></i> Livro de Ocorrências / ATA</a></li>
+                <li><a href="planejamento.html"><i class="fa-solid fa-file-pen"></i> Planejamento BNCC</a></li>
+                <li><a href="boletim.html"><i class="fa-solid fa-print"></i> Emitir Boletins</a></li>
+            `;
+            
+            if (user.cargo === 'diretor') {
+                links += `<li><a href="seguranca.html"><i class="fa-solid fa-shield-halved"></i> Auditoria e Backup</a></li>`;
+            }
+            
+            menu.innerHTML = links;
+        }
+
+        // 3. Alimenta as informações da tela
+        document.getElementById('usr-nome').innerText = user.nome;
+        document.getElementById('usr-cargo').innerText = user.cargo;
+        document.getElementById('esc-header-nome').innerText = db.escola.nome || "RCO Digital";
+
+        // 4. Atualiza os contadores com travas para tabelas vazias
+        document.getElementById('stat-alunos').innerText = (db.alunos || []).length;
+        document.getElementById('stat-turmas').innerText = (db.turmas || []).length;
+        document.getElementById('stat-profs').innerText = (db.usuarios || []).filter(u => u.cargo === 'professor').length;
+    </script>
+</body>
+</html>

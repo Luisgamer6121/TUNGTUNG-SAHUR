@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8"><title>RCO - Avaliações</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+</head>
+<body>
+    <div class="layout">
+        <aside class="sidebar"><h2>RCO Digital</h2><ul id="menu-lateral-links"></ul></aside>
+        <main class="main-content">
+            <header class="topbar"><h2>Mapa de Rendimento Escolar</h2></header>
+            <div class="content-area">
+                <div class="card">
+                    <div class="card-header">Filtro de Lançamento</div>
+                    <div class="form-grid">
+                        <div class="form-group"><label>Turma</label><select id="n-turma" class="form-control" onchange="renderizarPautaNotas()"></select></div>
+                        <div class="form-group"><label>Disciplina</label><select id="n-mat" class="form-control" onchange="renderizarPautaNotas()"></select></div>
+                        <div class="form-group"><label>Trimestre</label><select id="n-trimestre" class="form-control" onchange="renderizarPautaNotas()"><option value="1">1º Trimestre</option><option value="2">2º Trimestre</option></select></div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <table id="tb-notas">
+                        <thead>
+                            <tr>
+                                <th>Nº</th><th>Aluno</th><th>N1</th><th>N2</th><th>Trab.</th><th>Rec.</th><th>Média</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tb-notas-corpo"></tbody>
+                    </table>
+                    <br>
+                    <button class="btn btn-success" onclick="salvarNotasPauta()"><i class="fa-solid fa-floppy-disk"></i> Salvar Notas</button>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="app.js"></script>
+    <script>
+        const user = protegerPagina();
+        renderizerMenuLateral(user);
+
+        // Preencher turmas e disciplinas ao carregar
+        const selectTurma = document.getElementById('n-turma');
+        db.turmas.forEach(t => selectTurma.innerHTML += `<option value="${t.id}">${t.nome}</option>`);
+
+        // Popula disciplinas (Ajustado para o perfil do usuário)
+        const selectMat = document.getElementById('n-mat');
+        const materias = ["matematica", "portugues", "ciencias", "historia", "geografia", "artes", "edfisica"];
+        
+        if (user.cargo === 'professor') {
+            selectMat.innerHTML = `<option value="${user.materia}">${user.materia.toUpperCase()}</option>`;
+            selectMat.disabled = true;
+        } else {
+            materias.forEach(m => selectMat.innerHTML += `<option value="${m}">${m.toUpperCase()}</option>`);
+        }
+
+        function renderizarPautaNotas() {
+            const tId = document.getElementById('n-turma').value;
+            const mat = document.getElementById('n-mat').value;
+            const tri = document.getElementById('n-trimestre').value;
+            const tbody = document.getElementById('tb-notas-corpo');
+            
+            const alunosTurma = db.alunos.filter(a => a.turmaId === tId);
+            
+            tbody.innerHTML = alunosTurma.map(a => {
+                const nota = db.notas.find(n => n.alunoId === a.id && n.disciplina === mat && n.trimestre === tri) || {n1:0, n2:0, trab:0, rec_p:0};
+                
+                return `
+                    <tr data-alunoid="${a.id}">
+                        <td>${a.numero}</td>
+                        <td>${a.nome}</td>
+                        <td><input type="number" class="form-control inp-n1" value="${nota.n1}" oninput="calcularMedia(this)"></td>
+                        <td><input type="number" class="form-control inp-n2" value="${nota.n2}" oninput="calcularMedia(this)"></td>
+                        <td><input type="number" class="form-control inp-trab" value="${nota.trab}" oninput="calcularMedia(this)"></td>
+                        <td><input type="number" class="form-control inp-rec" value="${nota.rec_p}"></td>
+                        <td class="lbl-media" style="font-weight:bold;">0.0</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function calcularMedia(input) {
+            const tr = input.closest('tr');
+            const n1 = parseFloat(tr.querySelector('.inp-n1').value) || 0;
+            const n2 = parseFloat(tr.querySelector('.inp-n2').value) || 0;
+            const trab = parseFloat(tr.querySelector('.inp-trab').value) || 0;
+            const media = (n1 + n2 + trab) / 3;
+            const campo = tr.querySelector('.lbl-media');
+            campo.innerText = media.toFixed(1);
+            campo.style.color = media < 6 ? 'var(--danger)' : 'var(--success)';
+        }
+
+        function salvarNotasPauta() {
+            const tId = document.getElementById('n-turma').value;
+            const mat = document.getElementById('n-mat').value;
+            const tri = document.getElementById('n-trimestre').value;
+
+            // Segurança:
+            if (user.cargo === 'professor' && mat !== user.materia) {
+                alert("Acesso negado!"); return;
+            }
+            
+            document.querySelectorAll('#tb-notas-corpo tr').forEach(tr => {
+                const aId = tr.getAttribute('data-alunoid');
+                db.notas = db.notas.filter(x => !(x.alunoId === aId && x.disciplina === mat && x.trimestre === tri));
+                db.notas.push({
+                    alunoId: aId, turmaId: tId, disciplina: mat, trimestre: tri,
+                    n1: tr.querySelector('.inp-n1').value,
+                    n2: tr.querySelector('.inp-n2').value,
+                    trab: tr.querySelector('.inp-trab').value,
+                    rec_p: tr.querySelector('.inp-rec').value
+                });
+            });
+            salvarDB();
+            alert("Notas salvas com sucesso!");
+        }
+
+        renderizarPautaNotas();
+    </script>
+</body>
+</html>

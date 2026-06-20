@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8"><title>RCO - Turmas</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+</head>
+<body>
+    <div class="layout">
+        <aside class="sidebar"><h2>RCO Digital</h2><ul id="menu-lateral-links"></ul></aside>
+        <main class="main-content">
+            <header class="topbar"><h2>Configuração de Turmas e Séries</h2></header>
+            <div class="content-area">
+                <div class="card">
+                    <div class="card-header">Abrir Nova Turma / Ano Letivo</div>
+                    <div class="form-grid">
+                        <div class="form-group"><label>Série / Ano</label><input type="text" id="t-serie" class="form-control" placeholder="Ex: 6º Ano"></div>
+                        <div class="form-group"><label>Identificador/Nome</label><input type="text" id="t-nome" class="form-control" placeholder="Ex: A"></div>
+                        <div class="form-group"><label>Turno</label>
+                            <select id="t-turno" class="form-control">
+                                <option value="Matutino">Matutino</option>
+                                <option value="Vespertino">Vespertino</option>
+                                <option value="Noturno">Noturno</option>
+                            </select>
+                        </div>
+                        <div class="form-group"><label>Sala Física</label><input type="text" id="t-sala" class="form-control" placeholder="Ex: Sala 05"></div>
+                    </div>
+                    <button class="btn btn-primary" onclick="salvarNovaTurma()"><i class="fa-solid fa-plus"></i> Inicializar Turma</button>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">Turmas em Atividade</div>
+                    <table>
+                        <thead>
+                            <tr><th>Código</th><th>Série/Turma</th><th>Turno</th><th>Sala</th><th>Ações</th></tr>
+                        </thead>
+                        <tbody id="tb-turmas-corpo"></tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+    <script src="app.js"></script>
+    <script>
+        const user = protegerPagina(); renderizerMenuLateral(user);
+
+        function listarTurmasPagina() {
+            const tbody = document.getElementById('tb-turmas-corpo');
+            tbody.innerHTML = db.turmas.map(t => `
+                <tr>
+                    <td><span class="btn" style="padding:2px 6px; font-size:11px; background:#e0f2fe; color:#0369a1;">${t.id}</span></td>
+                    <td><b>${t.serie} ${t.nome}</b></td>
+                    <td>${t.turno}</td>
+                    <td>${t.sala}</td>
+                    <td>
+                        <button class="btn btn-danger" style="padding:4px 8px;" onclick="deletarTurma('${t.id}')"><i class="fa-solid fa-trash"></i></button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function salvarNovaTurma() {
+            const serie = document.getElementById('t-serie').value;
+            const nome = document.getElementById('t-nome').value;
+            if(!serie || !nome) return alert("Preencha os dados da turma!");
+
+            db.turmas.push({
+                id: 'T' + (db.turmas.length + 1),
+                serie: serie,
+                nome: serie + " " + nome,
+                turno: document.getElementById('t-turno').value,
+                sala: document.getElementById('t-sala').value,
+                status: "ativa"
+            });
+            salvarDB();
+            registrarLog(`Criou a turma ${serie} ${nome}`);
+            listarTurmasPagina();
+            document.getElementById('t-serie').value = '';
+            document.getElementById('t-nome').value = '';
+        }
+
+        function deletarTurma(id) {
+            if(confirm("Deseja apagar esta turma? Alunos vinculados ficarão sem turma.")) {
+                db.turmas = db.turmas.filter(x => x.id !== id);
+                salvarDB();
+                listarTurmasPagina();
+            }
+        }
+        listarTurmasPagina();
+    </script>
+</body>
+</html>

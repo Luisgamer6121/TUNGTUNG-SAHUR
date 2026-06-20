@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8"><title>RCO - Livro de Ponto</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+</head>
+<body>
+    <div class="layout">
+        <aside class="sidebar"><h2>RCO Digital</h2><ul id="menu-lateral-links"></ul></aside>
+        <main class="main-content">
+            <header class="topbar"><h2>Frequência e Diário de Classe Digital</h2></header>
+            <div class="content-area">
+                <div class="card">
+                    <div class="card-header">Filtro de Aula</div>
+                    <div class="form-grid">
+                        <div class="form-group"><label>Turma</label><select id="diario-turma" class="form-control" onchange="carregarAlunosChamada()"></select></div>
+                        
+                        <div class="form-group"><label>Disciplina</label><select id="diario-mat" class="form-control" onchange="atualizarBNCC()"></select></div>
+                        
+                        <div class="form-group"><label>Data da Aula</label><input type="date" id="diario-data" class="form-control" value="2026-05-30"></div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">Conteúdo Ministrado e Habilidades BNCC</div>
+                    <div class="form-group"><label>Habilidade BNCC Corespondente</label><select id="diario-bncc" class="form-control"></select></div>
+                    <div class="form-group"><label>Matéria / Conteúdo Escrito</label><input type="text" id="diario-conteudo" class="form-control" placeholder="Ex: Frações e divisões decimais"></div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">Controle de Frequência dos Alunos</div>
+                    <table>
+                        <thead><tr><th>Nº</th><th>Aluno</th><th>Condição de Presença</th></tr></thead>
+                        <tbody id="tb-chamada"></tbody>
+                    </table>
+                    <button class="btn btn-success" style="margin-top:20px;" onclick="gravarDiarioCompleto()"><i class="fa-solid fa-cloud-arrow-up"></i> Assinar e Transmitir Diário</button>
+                </div>
+            </div>
+        </main>
+    </div>
+    <script src="app.js"></script>
+    <script>
+        const user = protegerPagina(); 
+        renderizerMenuLateral(user);
+
+        document.getElementById('diario-turma').innerHTML = db.turmas.map(t => `<option value="${t.id}">${t.nome}</option>`).join('');
+        
+        // CHAMA A FUNÇÃO DE SEGURANÇA PARA PREENCHER AS MATÉRIAS
+        carregarSelectMateriasSeguro('diario-mat', user);
+
+        function atualizarBNCC() {
+            const mat = document.getElementById('diario-mat').value;
+            // Verifica se o bancoBNCC existe e tem a matéria selecionada
+            const lista = bancoBNCC && bancoBNCC[mat] ? bancoBNCC[mat] : [];
+            document.getElementById('diario-bncc').innerHTML = lista.map(b => `<option value="${b.codigo}">${b.codigo} - ${b.desc}</option>`).join('');
+        }
+
+        function carregarAlunosChamada() {
+            const tId = document.getElementById('diario-turma').value;
+            const filtrados = db.alunos.filter(a => a.turmaId === tId);
+            document.getElementById('tb-chamada').innerHTML = filtrados.map(a => `
+                <tr data-alunoid="${a.id}">
+                    <td>${a.numero}</td>
+                    <td><b>${a.nome}</b></td>
+                    <td>
+                        <select class="form-control sel-presenca" style="width:180px;">
+                            <option value="P">P - Presença</option>
+                            <option value="F">F - Falta Sem Justificativa</option>
+                            <option value="FJ">FJ - Falta Justificada</option>
+                            <option value="A">A - Atraso</option>
+                            <option value="SA">SA - Saída Antecipada</option>
+                        </select>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function gravarDiarioCompleto() {
+            const tId = document.getElementById('diario-turma').value;
+            const data = document.getElementById('diario-data').value;
+            const mat = document.getElementById('diario-mat').value;
+            
+            // Grava Frequências
+            const linhas = document.querySelectorAll('#tb-chamada tr');
+            linhas.forEach(l => {
+                const aId = l.getAttribute('data-alunoid');
+                const status = l.querySelector('.sel-presenca').value;
+                db.frequencias.push({ alunoId: aId, turmaId: tId, data: data, disciplina: mat, status: status });
+            });
+
+            // Grava Conteúdo
+            db.diarios.push({
+                id: 'D' + Date.now(),
+                turmaId: tId,
+                disciplina: mat,
+                data: data,
+                conteudo: document.getElementById('diario-conteudo').value,
+                bncc: document.getElementById('diario-bncc').value
+            });
+
+            salvarDB();
+            registrarLog(`Lançou frequência da turma ${tId} na disciplina de ${mat}`);
+            alert("Ponto e Diário de Classe assinados digitalmente!");
+        }
+
+        atualizarBNCC();
+        carregarAlunosChamada();
+    </script>
+</body>
+</html>
